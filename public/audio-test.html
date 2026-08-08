@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Microphone Test</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <section class="screen active">
+    <div class="panel landing-panel" style="max-width:480px;">
+      <h1 class="title-sm">Microphone Test</h1>
+      <p class="hint">This checks your mic automatically using real signal levels — no need to record and play it back yourself.</p>
+      <div id="mic-test-container"></div>
+      <p class="hint"><a href="/" style="color:var(--gold-bright)">← Back to the game</a></p>
+    </div>
+  </section>
+  <script src="/audio_test.js"></script>
+  <script>runMicTestUI('#mic-test-container');</script>
+</body>
+</html>

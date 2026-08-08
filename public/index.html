@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Echoes of the Dice — AI Dungeon Master</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+
+<div id="toast" class="toast hidden"></div>
+
+<!-- ===================== LANDING ===================== -->
+<section id="screen-landing" class="screen active">
+  <div class="panel landing-panel">
+    <h1 class="title">Echoes of the Dice</h1>
+    <p class="subtitle">An AI Dungeon Master awaits your party.</p>
+
+    <div class="field">
+      <label for="input-name">Your name</label>
+      <input id="input-name" type="text" maxlength="20" placeholder="e.g. Kael" />
+    </div>
+
+    <div class="split-actions">
+      <div class="action-card">
+        <h3>Start a new quest</h3>
+        <button id="btn-create" class="btn btn-primary">Create Room</button>
+      </div>
+      <div class="action-card">
+        <h3>Join a party</h3>
+        <input id="input-code" type="text" maxlength="5" placeholder="ROOM CODE" class="code-input" />
+        <button id="btn-join" class="btn btn-secondary">Join Room</button>
+      </div>
+    </div>
+
+    <a class="discord-link" href="https://discord.gg/aJx46zT9Y" target="_blank" rel="noopener">
+      💬 No party yet? Join our Discord to find one
+    </a>
+    <p class="hint"><button id="btn-open-rulebook" class="link-btn">📖 Read the full rule book</button></p>
+  </div>
+</section>
+
+<!-- ===================== LOBBY ===================== -->
+<section id="screen-lobby" class="screen">
+  <div class="panel">
+    <h2 class="title-sm">Party Assembling</h2>
+    <p class="room-code-display">Room code: <span id="lobby-room-code">-----</span></p>
+
+    <ul id="lobby-players" class="player-list"></ul>
+
+    <div class="voice-controls">
+      <button id="btn-enable-voice" class="btn btn-secondary">🎙 Enable Voice Chat</button>
+      <button id="btn-mute" class="btn btn-ghost hidden">Mute</button>
+      <p class="hint">Voice lets your party discuss strategy before acting. Text play still works if voice fails to connect.</p>
+      <p class="hint"><a href="/audio-test.html" target="_blank" style="color:var(--gold-bright)">🔧 Test my microphone first</a></p>
+    </div>
+
+    <div id="genre-select" class="genre-select hidden">
+      <p class="hint">Choose a setting (host only):</p>
+      <div class="genre-options">
+        <button class="genre-btn active" data-genre="fantasy">⚔️ Classic Fantasy</button>
+        <button class="genre-btn" data-genre="modern">🕵️ Modern Noir</button>
+        <button class="genre-btn" data-genre="mixed">🎲 Surprise Mix</button>
+      </div>
+    </div>
+
+    <button id="btn-start-game" class="btn btn-primary hidden">Choose Characters</button>
+    <p id="lobby-wait-msg" class="hint">Waiting for the host to begin…</p>
+  </div>
+</section>
+
+<!-- ===================== CHARACTER SELECT ===================== -->
+<section id="screen-character-select" class="screen">
+  <div class="panel select-panel">
+    <h2 class="title-sm">Choose Your Character</h2>
+    <p id="select-status" class="hint">Pick a character. Everyone must choose before the adventure can begin.</p>
+    <div id="character-grid" class="character-grid"></div>
+    <button id="btn-confirm-start" class="btn btn-primary hidden">Begin the Adventure</button>
+    <p id="select-wait-msg" class="hint">Waiting for everyone to choose, and for the host to begin…</p>
+  </div>
+</section>
+
+<!-- ===================== GAME ===================== -->
+<section id="screen-game" class="screen">
+  <div class="game-layout">
+
+    <div class="map-column">
+      <div class="battle-map-frame">
+        <div id="battle-map" class="battle-map"></div>
+        <div class="map-zoom-controls">
+          <button id="btn-map-zoom-in" class="map-zoom-btn" title="Zoom in">+</button>
+          <button id="btn-map-zoom-out" class="map-zoom-btn" title="Zoom out">−</button>
+          <button id="btn-map-zoom-reset" class="map-zoom-btn" title="Reset view">⤾</button>
+        </div>
+      </div>
+      <p class="hint map-hint">Scroll or pinch to zoom, drag to pan, double-click to reset.</p>
+    </div>
+
+    <main class="story-area">
+      <div id="story-log" class="story-log"></div>
+
+      <div id="turn-idle" class="turn-controls">
+        <button id="btn-claim-turn" class="btn btn-primary">I'll decide our next move</button>
+        <p id="turn-status" class="hint"></p>
+      </div>
+
+      <div id="turn-active" class="turn-controls hidden">
+        <p class="hint">Describe what your character does:</p>
+        <textarea id="action-input" maxlength="500" placeholder="e.g. I draw my sword and step toward the shadow in the corner..."></textarea>
+        <div class="turn-buttons">
+          <button id="btn-submit-action" class="btn btn-primary">Submit Action</button>
+          <button id="btn-release-turn" class="btn btn-ghost">Give up the turn</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Floating character/party panel: collapses to a small avatar button so
+       it doesn't compete with the map or story log for space, and expands
+       as an overlay on demand. -->
+  <button id="btn-sidebar-toggle" class="sidebar-toggle-btn" title="Character & party">
+    <span id="sidebar-toggle-avatar">🧙</span>
+  </button>
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+  <aside id="sidebar-panel" class="sidebar-panel">
+    <h3>Your Character</h3>
+    <div id="my-character-card" class="character-card"></div>
+
+    <h3>The Party</h3>
+    <ul id="party-list" class="player-list"></ul>
+
+    <div class="voice-controls">
+      <button id="btn-mute-game" class="btn btn-ghost hidden">Mute</button>
+    </div>
+  </aside>
+</section>
+
+<audio-container id="audio-container" style="display:none"></audio-container>
+
+<!-- ===================== INSTRUCTIONS MODAL (quick start) ===================== -->
+<div id="instructions-backdrop" class="modal-backdrop"></div>
+<div id="instructions-modal" class="instructions-modal">
+  <button class="modal-close js-close-modal" data-modal="instructions" aria-label="Close">×</button>
+  <h2 class="title-sm">How to Play</h2>
+
+  <div class="instructions-body">
+    <p><strong>Echoes of the Dice</strong> is a multiplayer tabletop-style adventure where an AI
+    plays the Dungeon Master — it narrates the story, plays every monster and NPC, and reacts to
+    whatever your party decides to do.</p>
+
+    <h4>1. Gather your party</h4>
+    <p>One person creates a room and shares the 5-letter room code. Everyone else joins with that
+    code. No accounts needed. Don't have a party?
+    <a href="https://discord.gg/aJx46zT9Y" target="_blank" rel="noopener">Find one on our Discord →</a></p>
+
+    <h4>2. Pick a setting &amp; characters</h4>
+    <p>The host picks a setting — classic fantasy, modern noir, or a surprise mix — then the AI
+    generates a pool of unique characters. Everyone picks one; picks update live so nobody can
+    grab the same one twice.</p>
+
+    <h4>3. Talk it out</h4>
+    <p>Turn on voice chat (optional — text works fine too) and discuss what your party should do
+    next. There's no rush; talk as long as you like before anyone acts.</p>
+
+    <h4>4. Take the turn</h4>
+    <p>When the party's decided, one player clicks <em>"I'll decide our next move,"</em> types what
+    happens in their own words (e.g. <em>"I sneak up and disarm the trap"</em>), and submits it.
+    The AI narrates what happens next and updates the battle map.</p>
+
+    <h4>5. Repeat</h4>
+    <p>Keep discussing, keep acting — the story continues turn by turn until your quest concludes.</p>
+
+    <h4>🎙 Testing your microphone</h4>
+    <p>Before you rely on voice chat, you can run an automatic mic check — it measures your actual
+    mic signal and tells you pass/fail, no need to record yourself and listen back.
+    <a href="/audio-test.html" target="_blank">Test my microphone →</a></p>
+
+    <h4>Tips</h4>
+    <ul>
+      <li>The battle map (left side) can be zoomed and panned — scroll/pinch to zoom, drag to pan.</li>
+      <li>Your character card and the party list live behind the small avatar button in the corner.</li>
+      <li>If voice ever fails to connect, nothing else breaks — just type instead.</li>
+      <li>Want the full rules, not just the quick version? See the 📖 Rule Book.</li>
+    </ul>
+  </div>
+
+  <button class="btn btn-primary js-close-modal" data-modal="instructions">Got it — let's play!</button>
+</div>
+
+<!-- ===================== RULE BOOK MODAL (full reference) ===================== -->
+<div id="rulebook-backdrop" class="modal-backdrop"></div>
+<div id="rulebook-modal" class="instructions-modal rulebook-modal">
+  <button class="modal-close js-close-modal" data-modal="rulebook" aria-label="Close">×</button>
+  <h2 class="title-sm">📖 Rule Book</h2>
+
+  <div class="instructions-body">
+    <h4>Objective</h4>
+    <p>There's no score to chase — the goal is to tell a good story together. The AI Dungeon
+    Master reacts honestly to whatever your party decides, so the "win condition" is however your
+    group defines it: surviving, solving the mystery, completing the quest, or just seeing where
+    the story goes.</p>
+
+    <h4>Rooms &amp; players</h4>
+    <ul>
+      <li>Any player can create a room and becomes its host, or join an existing room with a 5-letter code.</li>
+      <li>The host picks the setting and starts character selection; if the host disconnects and doesn't return, hosting passes to another connected player automatically.</li>
+      <li>No accounts or sign-in — a room exists only in memory while at least one player is in it.</li>
+    </ul>
+
+    <h4>Setting</h4>
+    <ul>
+      <li><strong>Classic Fantasy</strong> — old-school swords-and-sorcery D&amp;D.</li>
+      <li><strong>Modern Noir</strong> — detectives, hackers, and city streets, no magic.</li>
+      <li><strong>Surprise Mix</strong> — the AI blends both and sticks to one consistent take for the whole session.</li>
+      <li>Whichever is picked stays consistent for character generation, the opening scene, and every turn afterward.</li>
+    </ul>
+
+    <h4>Choosing a character</h4>
+    <ul>
+      <li>The AI generates a pool of characters — usually a few more than the number of players, so there's real choice.</li>
+      <li>Pick any unclaimed character; you can change your pick any time before the host begins, as long as nobody else has taken your new choice.</li>
+      <li>The adventure can't begin until every connected player has picked.</li>
+    </ul>
+
+    <h4>Turns</h4>
+    <ul>
+      <li>Only one player can hold the turn at a time — click <em>"I'll decide our next move"</em> to claim it.</li>
+      <li>Discuss for as long as you like before claiming; there's no timer.</li>
+      <li>Whoever holds the turn types the party's action in plain language and submits it — the AI narrates the outcome for everyone.</li>
+      <li>You can give up a claimed turn without acting if the group changes its mind.</li>
+      <li>If your connection drops mid-turn, your claim is safely held for you to reclaim on reconnect — it won't lock up the game for everyone else.</li>
+    </ul>
+
+    <h4>Voice &amp; text</h4>
+    <ul>
+      <li>Voice chat is peer-to-peer and entirely optional — nothing about the game requires it.</li>
+      <li>If voice can't connect (network/firewall issues), text discussion in the moment and the turn system both keep working normally.</li>
+    </ul>
+
+    <h4>The battle map</h4>
+    <ul>
+      <li>A fixed grid showing your party and anything else the AI introduces — updated after every turn.</li>
+      <li>Zoom with scroll/pinch, pan by dragging, reset with a double-click or the ⤾ button.</li>
+      <li>The map is illustrative, not a strict tactical simulation — positions reflect the story, not exact distances or line-of-sight rules.</li>
+    </ul>
+
+    <h4>Fair play</h4>
+    <ul>
+      <li>This works best as a group — let everyone weigh in before someone claims the turn.</li>
+      <li>The AI will follow almost any reasonable action, but it's still telling a story with your group, not granting wishes — expect real consequences.</li>
+    </ul>
+
+    <p class="hint">Looking for people to play with?
+    <a href="https://discord.gg/aJx46zT9Y" target="_blank" rel="noopener">Join our Discord →</a></p>
+  </div>
+
+  <button class="btn btn-primary js-close-modal" data-modal="rulebook">Close</button>
+</div>
+
+<button id="btn-help" class="help-fab" title="How to play">❓</button>
+<button id="btn-rulebook-fab" class="rulebook-fab" title="Rule book">📖</button>
+<a class="discord-fab" href="https://discord.gg/aJx46zT9Y" target="_blank" rel="noopener" title="Join our Discord">💬</a>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="/client.js"></script>
+</body>
+</html>
